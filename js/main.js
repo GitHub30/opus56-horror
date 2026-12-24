@@ -57,7 +57,7 @@ async function session(from) {
 }
 
 async function app() {
-  const invited = cleanName(Q.get('t')); if (invited) save({ friend: invited });
+  const invited = cleanName(new URLSearchParams(location.hash.slice(1)).get('t')); if (invited) save({ friend: invited });
   for (;;) {
     newRun(); running = false; document.body.classList.remove('testing'); stageClass('light', false); input.enabled = false; ui.subOff();
     try {

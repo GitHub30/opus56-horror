@@ -25,35 +25,43 @@ export async function endB() {
 // C ―― 見えた、と答えた。画面が、付き添いの視野に切り替わる
 const YOU = { head: [0, 1.31, 0], hd1: [-0.085, 1.235, 0.02], hd2: [0.085, 1.235, 0.02], neck: [0, 1.07, -0.02], sh1: [-0.19, 1.0, -0.02], sh2: [0.19, 1.0, -0.02], el1: [-0.31, 0.9, 0.16], wr1: [-0.1, 1.16, 0.17], el2: [0.27, 0.75, 0.05], wr2: [0.2, 0.71, 0.33], hp1: [-0.15, 0.5, 0], hp2: [0.15, 0.5, 0], sp: [0, 0.77, -0.05], kn1: [-0.17, 0.5, 0.42], kn2: [0.17, 0.5, 0.42], an1: [-0.16, 0.08, 0.4], an2: [0.16, 0.08, 0.4] };
 const SCR = [[-0.27, 1.27, 0.62], [0.27, 1.27, 0.62], [0.27, 0.95, 0.62], [-0.27, 0.95, 0.62]];
+// 画面の光をさえぎる、体の影。[始点, 終点, 始点の太さ, 終点の太さ](m)
+const SHADE = [0.0022, 0.0022, 0.0026], BONES = [['hp1', 'kn1', 0.15, 0.12], ['hp2', 'kn2', 0.15, 0.12], ['kn1', 'an1', 0.11, 0.08], ['kn2', 'an2', 0.11, 0.08], ['sh1', 'el1', 0.1, 0.085], ['el1', 'wr1', 0.085, 0.07], ['sh2', 'el2', 0.1, 0.085], ['el2', 'wr2', 0.085, 0.07], [[0, 1.12, 0], [0, 1.0, -0.02], 0.115, 0.15], [[0, 1.245, 0], [0, 1.175, 0.01], 0.2, 0.165]];
 
 export async function endC() {
   setField(false, 'center'); ui.hud('最終検査'); ui.subMode('low'); preload('c_yes', 'w_found', 'c_show', 'c_still', 'w_swap', 'c_nextp');
   stageClass('light', true); gfx.draw = blank; gfx.resetPost({ grain: 0.012, vig: 0 }); audio.loop('tin', null, 0, { fade: 0.6 });
   await say('c_yes', { gap: 1200 }); stageClass('light', false); cut(0); await wait(900); await say('w_found', { az: 178, dist: 0.18, vol: 1.2, gap: 1500 });
   if (!gfx.tex.px) { const c = document.createElement('canvas'); c.width = c.height = 4; const q = c.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); gfx.upload('px', c); }
-  const mir = P.eye === 'R' ? 1 : -1, door = ((P.door - 180 + 540) % 360) - 180, st = { d: 3.4, a: door * Math.PI / 180, turn: 0, hand: 0, ph: 0 };
+  const mir = P.eye === 'R' ? 1 : -1, door = ((P.door - 180 + 540) % 360) - 180, st = { d: 3.4, a: door * Math.PI / 180, turn: 0, hand: 0, ph: 0 }, sd = door < 0 ? -1 : 1, END = 0.4 * sd; // 最後は、肩ごしに画面が見える位置で止まる
   // 体を、付き添いの立つ向きから見た位置へ回す
   const scene = (g, cx, cy, s, depth, t) => {
     const pm0 = S.H * 0.95 * s, cam = st.d, eyeY = lerp(1.18, 1.34, smooth(3, 0.6, cam)), co = Math.cos(st.a), si = Math.sin(st.a), sw = Math.sin(t * 0.0011) * 0.006 + Math.sin(st.ph) * 0.012 * smooth(0.5, 1.2, cam);
     const pj = ([x, y, z]) => { x *= mir; const X = x * co - z * si, Z = x * si + z * co, q = pm0 / Math.max(0.16, cam + Z); return [cx + (X + sw) * q, cy - (y - eyeY + Math.abs(Math.cos(st.ph)) * 0.014 * smooth(0.5, 1.2, cam)) * q, q]; };
     const c = SCR.map(pj), W = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), mx = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) / 4, my = (c[0][1] + c[2][1]) / 2; if (W < 1.5) return;
-    g.dot(mx, my, W * 1.15, [0.32, 0.36, 0.4], 0.16, { hard: 0 }); g.strip('px', [[[c[0][0], c[0][1]], [c[1][0], c[1][1]]], [[c[3][0], c[3][1]], [c[2][0], c[2][1]]]], { tint: [0.085, 0.092, 0.1], a: 1 });
+    const br = Math.sin(t * 0.0016) * 0.006, behind = co > 0.08;
+    g.dot(mx, my, W * 1.5, [0.36, 0.41, 0.46], 0.2, { hard: 0 }); const panel = (v) => g.strip('px', [[[c[0][0], c[0][1]], [c[1][0], c[1][1]]], [[c[3][0], c[3][1]], [c[2][0], c[2][1]]]], { tint: [0.92 * v, v, 1.09 * v], a: 1 });
     // その画面の中にも、同じ部屋が映っている
-    if (depth < 3) scene(g, mx, my, W / S.W, depth + 1, t);
-    const br = Math.sin(t * 0.0016) * 0.006;
+    if (behind) { panel(0.15); if (depth < 3) scene(g, mx, my, W / S.W, depth + 1, t); }
+    if (depth < 2) {
+      const q = (k) => { const v = (typeof k === 'string' ? YOU[k] : k).slice(); if (v[1] > 0.9) v[1] += br; return pj(v); };
+      const T = [[-0.2, 1.035, 0], [0.2, 1.035, 0], [-0.155, 0.77, -0.03], [0.155, 0.77, -0.03], [-0.18, 0.46, 0], [0.18, 0.46, 0]].map(q); g.strip('px', [[T[0], T[1]], [T[2], T[3]], [T[4], T[5]]], { tint: SHADE });
+      for (const [ka, kb, wa, wb] of BONES) { const u = q(ka), v = q(kb), dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, ra = wa * u[2] / 2, rb = wb * v[2] / 2; g.strip('px', [[[u[0] + nx * ra, u[1] + ny * ra], [u[0] - nx * ra, u[1] - ny * ra]], [[v[0] + nx * rb, v[1] + ny * rb], [v[0] - nx * rb, v[1] - ny * rb]]], { tint: SHADE }); g.dot(u[0], u[1], ra, SHADE, 1, { add: false }); g.dot(v[0], v[1], rb, SHADE, 1, { add: false }); }
+    }
     for (const k of Object.keys(YOU)) { const v = YOU[k].slice(); if (k[0] === 's' || k === 'neck' || k[0] === 'h') v[1] += br; if (k === 'hd1') { v[0] = lerp(v[0], -0.02, st.turn); v[2] -= 0.08 * st.turn; } if (k === 'hd2') { v[0] = lerp(v[0], 0.1, st.turn); v[2] += 0.03 * st.turn; } const p = pj(v); g.dot(p[0], p[1], Math.max(depth ? 0.8 : 2.2, 0.0105 * p[2]), [1, 0.985, 0.95], depth ? 0.85 : 1); }
+    if (!behind) panel(0.02);  // 正面のドアから来たときは、画面の裏側が見える
   };
   gfx.draw = (g, t) => {
     g.field({ ...BLACK, base: [0.004, 0.004, 0.005], glow: [0.005, 0.005, 0.006] }); scene(g, S.W / 2, S.H / 2, 1, 0, t);
-    if (st.hand > 0) { const u = S.H * 0.0125, q = ease.io(st.hand), bx = lerp(S.W * 0.5 + S.H * 0.52, S.W * 0.5 + S.H * 0.27, q), by = lerp(S.H * 1.16, S.H * 0.72, q); for (let i = 0; i < 5; i++) { const a = -2.35 + i * 0.27 - 0.12 * (1 - q), L = [8.5, 13, 14.2, 13, 10.5][i] * u; for (const f of [0.5, 0.76, 1]) g.dot(bx + Math.cos(a) * L * f, by + Math.sin(a) * L * f, u * 0.44, [1, 0.985, 0.95], 0.95); } g.dot(bx + u * 1.5, by + u * 2, u * 0.5, [1, 0.985, 0.95], 0.95); }
+    if (st.hand > 0) { const u = S.H * 0.0125, q = ease.io(st.hand), bx = S.W * 0.5 + sd * S.H * lerp(0.56, 0.3, q), by = lerp(S.H * 1.16, S.H * 0.74, q); for (let i = 0; i < 5; i++) { const a = -2.35 + i * 0.27 - 0.12 * (1 - q), L = [8.5, 13, 14.2, 13, 10.5][i] * u; for (const f of [0.5, 0.76, 1]) g.dot(bx + sd * Math.cos(a) * L * f, by + Math.sin(a) * L * f, u * 0.44, [1, 0.985, 0.95], 0.95); } g.dot(bx + sd * u * 1.5, by + u * 2, u * 0.5, [1, 0.985, 0.95], 0.95); }
   };
   gfx.resetPost({ bright: 0, grain: 0.06 }); say('c_show', { hold: false }); ui.hud('付き添いの方', '両眼', `${st.d.toFixed(1)} m`); await fadeTo(1, 2600); await wait(3000);
   // 画面の中の「あなた」に近づく足音は、あなたの部屋の、ドアのほうから聞こえる
-  audio.loop('dread', 'dread', 0.1, { fade: 10 }); const N = 8, a0 = st.a; for (let i = 0; i < N; i++) { const k = (i + 1) / N, d0 = st.d, d1 = lerp(3.4, 0.62, k), a1 = a0 * (1 - k) ** 1.2, s0 = st.a, p0 = st.ph; audio.step(i, { az: 180 + s0 * 57.3 * 1, dist: d1 * 0.9, vol: 1.05, rev: 0.4 }); await tween(lerp(980, 1350, k), (p) => { st.d = lerp(d0, d1, ease.io(p)); st.a = lerp(s0, a1, p); st.ph = p0 + Math.PI * p; }); ui.hud('付き添いの方', '両眼', `${st.d.toFixed(1)} m`); if (i === 4) await wait(900); }
-  audio.loop('breath', 'breath2', 0.5, { az: 168, dist: 0.3, bus: 'sfx', fade: 1.2 }); await wait(1800); await say('c_still', { gap: 1500 });
+  audio.loop('dread', 'dread', 0.1, { fade: 10 }); const N = 8, a0 = st.a; for (let i = 0; i < N; i++) { const k = (i + 1) / N, d0 = st.d, d1 = lerp(3.4, 0.62, k), a1 = END + (a0 - END) * (1 - k) ** 1.2, s0 = st.a, p0 = st.ph; audio.step(i, { az: 180 + s0 * 57.3 * 1, dist: d1 * 0.9, vol: 1.05, rev: 0.4 }); await tween(lerp(980, 1350, k), (p) => { st.d = lerp(d0, d1, ease.io(p)); st.a = lerp(s0, a1, p); st.ph = p0 + Math.PI * p; }); ui.hud('付き添いの方', '両眼', `${st.d.toFixed(1)} m`); if (i === 4) await wait(900); }
+  audio.loop('breath', 'breath2', 0.5, { az: 180 + END * 57.3, dist: 0.3, bus: 'sfx', fade: 1.2 }); await wait(1800); await say('c_still', { gap: 1500 });
   tween(4200, (p) => { st.hand = p; }).catch(() => {}); await wait(3000); tween(900, (p) => { st.turn = p; }).catch(() => {}); await wait(520);
-  cut(0); audio.silence(0.02); audio.play('cloth1', { az: 120, dist: 0.2, vol: 0.9 }); await wait(2600);
-  await say('w_swap', { az: -95, dist: 0.13, vol: 1.3, gap: 2400 }); audio.loop('hum', 'hum', 0.06); await say('c_nextp', { gap: 1300 });
+  cut(0); audio.silence(0.02); audio.play('cloth1', { az: -120 * sd, dist: 0.2, vol: 0.9 }); await wait(2600);
+  await say('w_swap', { az: -95 * sd, dist: 0.13, vol: 1.3, gap: 2400 }); audio.loop('hum', 'hum', 0.06); await say('c_nextp', { gap: 1300 });
 }
 
 // D ―― 両目を開けて、盲点にいるものの光に答えた

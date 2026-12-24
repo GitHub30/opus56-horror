@@ -168,8 +168,8 @@ export async function king() {
   await say('king_next', { gap: 500 }); await tween(1200, (p) => { c.a = p; }); await wait(2200);
   audio.loop('dread', 'dread', 0.16, { fade: 6 });
   await say('king_none', { gap: 500 }); await say('king_where', { gap: 900 });
-  say('king_dont', { hold: false }); audio.play('bones2', { az: 20 * S.side, dist: 1.4, vol: 0.5 });
-  let b = 0; await tween(8600, (p) => { c.n = p; if (p > 0.3 && b < 1) { b = 1; audio.play('bones', { az: 18 * S.side, dist: 1, vol: 0.55 }); } if (p > 0.62 && b < 2) { b = 2; audio.play('bones2', { az: 12 * S.side, dist: 0.8, vol: 0.6 }); } });
-  await wait(1500); cut(0); audio.play('crack', { az: 8 * S.side, dist: 0.4, vol: 1 }); audio.loop('dread', null, 0, { fade: 0.15 }); FIXING.on = true;
+  say('king_dont', { hold: false }); audio.play('bones2', { az: 20 * S.side, dist: 1.4, vol: 0.9 });
+  let b = 0; await tween(8600, (p) => { c.n = p; if (p > 0.3 && b < 1) { b = 1; audio.play('bones', { az: 18 * S.side, dist: 1, vol: 0.95 }); } if (p > 0.62 && b < 2) { b = 2; audio.play('bones2', { az: 12 * S.side, dist: 0.8, vol: 1 }); } });
+  await wait(1500); cut(0); audio.play('crack', { az: 8 * S.side, dist: 0.4, vol: 1.7 }); audio.loop('dread', null, 0, { fade: 0.15 }); FIXING.on = true;
   await wait(1700); document.body.classList.remove('testing');
 }

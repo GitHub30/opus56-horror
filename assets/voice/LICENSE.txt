@@ -1,0 +1,7 @@
+voice.mp3 / kagome.mp3 / kagome_low.mp3
+
+Style-Bert-VITS2 JVNV-F1-jp (https://huggingface.co/litagin/style_bert_vits2_jvnv) で合成した音声を加工したものです。
+このモデルは JVNV コーパス(https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus)で学習されています。
+モデルとコーパスのライセンスを引き継ぎ、このフォルダの音声ファイルは
+クリエイティブ・コモンズ 表示-継承 4.0 国際(CC BY-SA 4.0)で提供します。
+https://creativecommons.org/licenses/by-sa/4.0/deed.ja

@@ -1,0 +1,59 @@
+# ビルドは不要。公開するファイルだけを集めて GitHub Pages に置く。
+#
+# Settings → Pages の公開元(Source)によって、動きが変わる。
+#   GitHub Actions        : この手順で公開する
+#   Deploy from a branch  : GitHub がブランチをそのまま公開するので、ここでは何もしない
+#   まだ選んでいない      : 何もせず、その旨だけを知らせる
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.pages.outputs.source }}
+    steps:
+      - id: pages
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -sS -o pages.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          source=none
+          if [ "$code" = 200 ]; then source=$(jq -r '.build_type // "legacy"' pages.json); fi
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          if [ "$source" = none ]; then
+            echo "::notice::GitHub Pages がまだ有効ではありません(HTTP $code)。Settings → Pages で公開元を選んでください。"
+          fi
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.source == 'workflow'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect files
+        run: |
+          mkdir _site
+          cp -r index.html css js assets .nojekyll _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

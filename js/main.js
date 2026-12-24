@@ -3,7 +3,7 @@
 import { S, clock, layout, startClock, newRun, abortRun, Cancelled, input, press, wait, setField, onPress, stageClass } from './core/stage.js';
 import { gfx } from './core/gfx.js';
 import { audio } from './core/audio.js';
-import { ui, h, paperTexture } from './core/ui.js';
+import { ui, h, ja, paperTexture } from './core/ui.js';
 import { say, has, preload } from './core/voice.js';
 import { P, load, save, cleanName } from './core/store.js';
 import { loadAll, progress } from './core/assets.js';
@@ -103,7 +103,7 @@ document.addEventListener('visibilitychange', async () => {
 // 検査を止めたまま、声だけ流す
 const rest = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pause0(fn) { clock.paused = true; stopping = true; try { await fn(); } catch { /* 無視 */ } finally { clock.last = performance.now(); clock.paused = false; stopping = false; } }
-async function speak(id, o) { const { info } = await import('./core/voice.js'); const m = info(id); say(id, { hold: false, sub: false, ...o }).catch(() => {}); const e = id.startsWith('w_') ? ui.subW : ui.subEl; e.textContent = m.s; e.classList.add('on'); await rest(m.d * 1000 + 350); e.classList.remove('on'); }
+async function speak(id, o) { const { info } = await import('./core/voice.js'); const m = info(id); say(id, { hold: false, sub: false, ...o }).catch(() => {}); const w = id.startsWith('w_'), e = w ? ui.subW : ui.subEl; e.replaceChildren(...(w ? [m.s] : ja(m.s))); e.classList.add('on'); await rest(m.d * 1000 + 350); e.classList.remove('on'); }
 
 // ---- 画面を消さない ------------------------------------------------------------
 

@@ -96,7 +96,7 @@ async function door() {
 export async function report1() {
   setField(false, 'center'); ui.hud(); ui.subOff(); ui.subMode('low'); gfx.draw = (g) => g.clear(0.02, 0.02, 0.022); gfx.resetPost(); cut(1);
   preload('p1_print', 'p1_miss', 'p1_weak', 'p1_block', 'p1_ask', 'p1_move', 'p1_see', 'p1_no', 'p1_height');
-  const R = RESULT, r = new Report(1420); const x0 = Math.min(-9, Math.min(...R.points.map((p) => p.x)) - 1.5), x1 = Math.max(20, Math.max(...R.points.map((p) => p.x)) + 1.5), sd = S.side;
+  const R = RESULT, r = new Report(1600); const x0 = Math.min(-9, Math.min(...R.points.map((p) => p.x)) - 1.5), x1 = Math.max(20, Math.max(...R.points.map((p) => p.x)) + 1.5), sd = S.side;
   // 紙の上では、実際に見ていた向き(左眼なら左右が逆)に合わせる
   const pts = R.points.map((p) => ({ ...p, x: p.x * sd })), X0 = sd > 0 ? x0 : -x1, X1 = sd > 0 ? x1 : -x0, ym = Math.max(8.5, R.deg * 0.62);
   r.head('第一検査(遠見 5.0m)', [['固視不良', `${R.fix}/${R.probes}`, '偽陽性', `${R.fp}`], ['偽陰性', `${R.fn}/${R.n}`, '在室', P.alone === false ? '3名以上' : '2名'], ['付き添い', P.friend ? `${P.friend} 様` : '1名', '続柄', '(記入なし)']]);
@@ -106,17 +106,17 @@ export async function report1() {
   r.text('■ 見えていない点', 44, r.y - 2, 14); r.y += 24;
   const y1 = r.y; r.line('補間', 16); const m2 = r.map({ x0: X0, x1: X1, y0: -ym, y1: ym }); const f = field(pts); r.shade(m2, (x, y) => f(x, y) * 1.02, 6);
   const y2 = r.y; r.line('推定形状', 16); const m3 = r.map({ x0: X0, x1: X1, y0: -ym, y1: ym }); shape(r, m3, R, sd); r.gap(4);
-  const y3 = r.y; r.pair('高さ', `${P.height}cm(推定)`, '距離', '5.0m'); r.pair('動き', '検出中', '', ''); r.gap(70); const y4 = r.y;
+  const y3 = r.y, room = Math.round(100 / Math.min(1, (S.W - 20) / 620)); r.gap(room); r.pair('高さ', `${P.height}cm(推定)`, '距離', '5.0m'); r.pair('動き', '検出中', '', ''); r.gap(70); const y4 = r.y;
   document.fonts && await Promise.race([document.fonts.load('16px Dot').catch(() => {}), wait(800)]);
   r.mount(); say('p1_print', { hold: false }); await wait(1200); await r.print(y0 - 6, { ms: 52 });
   await wait(300); await r.print(y1 - 6, { ms: 62 }); await wait(500);
   await say('p1_miss', { gap: 700 }); audio.loop('dread', 'dread', 0.1, { fade: 8 });
   say('p1_weak', { hold: false }); await r.print(y2 - 6, { ms: 78 }); await wait(700);
   await say('p1_block', { gap: 900 });
-  await r.print(y3 - 6, { ms: 78, slow: (y) => (y > m3.Y(R.foot - R.deg) - 12 && y < m3.Y(R.foot - R.deg) + 70 ? 210 : 105) }); await wait(1500);
+  await r.print(y3 - 6, { ms: 78, slow: (y) => (y > m3.Y(R.foot - R.deg) - 12 && y < m3.Y(R.foot - R.deg) + 70 ? 210 : 105) }); await wait(1500); await r.lift(m3.Y(R.foot), room - 8);
   await say('p1_ask', { gap: 200 });
-  const a = await r.answer([['yes', '置いている'], ['no', 'なにもない']]);
-  if (a === 'yes') { await say('p1_move', { gap: 100 }); const b = await r.answer([['mv', '動く'], ['st', '動かない']]); await say('p1_see', { gap: 500 }); if (b === 'st') await say('p1_no', { gap: 900 }); } else { await say('p1_see', { gap: 500 }); await say('p1_no', { gap: 900 }); }
+  const a = await r.answer([['yes', '置いている'], ['no', 'なにもない']], 'p1_ask');
+  if (a === 'yes') { await say('p1_move', { gap: 100 }); const b = await r.answer([['mv', '動く'], ['st', '動かない']], 'p1_move'); await say('p1_see', { gap: 500 }); if (b === 'st') await say('p1_no', { gap: 900 }); } else { await say('p1_see', { gap: 500 }); await say('p1_no', { gap: 900 }); }
   await r.print(y4, { ms: 90 }); await say('p1_height', { gap: 1500 });
   audio.loop('dread', null, 0, { fade: 1.5 }); audio.loop('breath', null, 0, { fade: 1 }); await fadeTo(0, 200); await ui.fadeOut(600); save();
 }

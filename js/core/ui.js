@@ -1,9 +1,20 @@
 // 文字と紙。DOM はすべてここで組み立てる。
 
-import { S, wait, onLayout, tween, ease } from './stage.js';
+import { S, wait, onLayout, tween, ease, stageClass } from './stage.js';
 import { audio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
+
+// 日本語を文節で折り返す。Chrome は自分で文節を見つけるが、Safari と Firefox は言葉の途中で折ってしまうので、
+// 「、」「。」のうしろと、ひらがなから漢字・カタカナへ変わるところに、改行してよい印(wbr)を入れておく
+const PHRASE = !(window.CSS && CSS.supports && CSS.supports('word-break', 'auto-phrase'));
+const JOIN = /き添|み込|い込|り出|い出|っ暗|き声|り図|り話|だ名|う一/; // 途中で切ってはいけない言葉
+export function ja(t) {
+  if (!PHRASE) return [t];
+  const out = [], re = /[、。?!]+(?=[^、。?!」』)])|[ぁ-ん](?=[一-龠々ァ-ヶA-Za-z0-9「『(])/g; let from = 0, m;
+  while ((m = re.exec(t))) { const z = m.index + m[0].length; if (/[おご]/.test(t[z - 1]) || JOIN.test(t.slice(z - 1, z + 1))) continue; out.push(t.slice(from, z), document.createElement('wbr')); from = z; }
+  out.push(t.slice(from)); return out;
+}
 export function h(tag, props = {}, ...kids) {
   const [t, ...cls] = tag.split('.'); const e = document.createElement(t || 'div'); if (cls.length) e.className = cls.join(' ');
   for (const [k, v] of Object.entries(props || {})) {
@@ -12,7 +23,8 @@ export function h(tag, props = {}, ...kids) {
     else if (k === 'style') Object.assign(e.style, v);
     else if (k in e && k !== 'list' && typeof v !== 'string') e[k] = v; else e.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of kids.flat(9)) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  const jp = /^(H2|P|B|SMALL)$/.test(e.tagName);
+  for (const c of kids.flat(9)) if (c !== null && c !== undefined && c !== false) { if (c.nodeType) e.append(c); else e.append(...(jp ? ja(String(c)) : [String(c)])); }
   return e;
 }
 export function svg(tag, props = {}, ...kids) {
@@ -48,7 +60,7 @@ export const ui = {
       const a = Math.random() * 6 - 3, x = S.W * (0.5 + (Math.random() - 0.5) * 0.24), y = S.H * (Math.random() < 0.5 ? 0.24 : 0.74);
       e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = `translate(-50%,-50%) rotate(${a}deg)`;
     }
-    e.textContent = text; if (kind !== 'w') this.placeSub(); e.classList.add('on');
+    if (kind === 'w') e.textContent = text; else { e.replaceChildren(...ja(text)); this.placeSub(); } e.classList.add('on');
     const my = e._n = (e._n || 0) + 1;
     wait(ms).then(() => { if (e._n === my && (kind === 'w' || still())) e.classList.remove('on'); }).catch(() => e.classList.remove('on'));
   },
@@ -65,8 +77,8 @@ export const ui = {
   hud(...parts) { this.hudL.replaceChildren(...parts.filter(Boolean).map((p) => h('span', {}, p))); },
 
   // ---- 画面の部品 -------------------------------------------------------------
-  clear() { this.layer.replaceChildren(); this.layer.className = ''; },
-  show(node, cls = '') { this.layer.replaceChildren(node); this.layer.className = 'on ' + cls; this.layer.scrollTop = 0; return node; },
+  clear() { this.layer.replaceChildren(); this.layer.className = ''; stageClass('slip', false); },
+  show(node, cls = '') { this.layer.replaceChildren(node); this.layer.className = 'on ' + cls; this.layer.scrollTop = 0; stageClass('slip', node.matches('.report')); return node; },
   async fadeOut(ms = 500) { const c = this.layer.firstElementChild; if (c) { c.style.transition = `opacity ${ms}ms`; c.style.opacity = 0; await wait(ms); } this.clear(); },
 
   // 固視点のそばに、短い文章を一行ずつ置く。押すと次へ

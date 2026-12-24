@@ -184,7 +184,7 @@ async function stepper(card, v, lo, hi, unit) {
 export async function headphones() {
   setField(false, 'center'); ui.hud('音響確認'); gfx.draw = (g) => g.field(BLACK); gfx.resetPost(); ui.subMode('below');
   audio.loop('hum', 'hum', 0.05); preload('hp_on', 'hp_knock', 'hp_ok', 'hp_back');
-  const box = h('div.dark', { style: { textAlign: 'center', width: 'min(460px, 86vw)' } }, h('p', { style: { fontSize: '15px', lineHeight: 2, color: '#a29f97' } }, 'イヤホンの L を左の耳に、R を右の耳に。音量は、ささやき声が聞きとれるくらいに。')); ui.show(box);
+  const box = h('div.dark', { style: { textAlign: 'center', width: 'min(460px, 86vw)' } }, h('p', { style: { fontSize: '15px', lineHeight: 2, color: '#a29f97' } }, 'イヤホンの L を左の耳に、R を右の耳に。音量は、ささやき声が聞きとれるくらいに。')); ui.show(box);
   say('hp_on', { hold: false }); await wait(900); await ui.next(box, 'つけました'); await ui.fadeOut(300);
   await say('hp_knock', { gap: 200 });
   const half = () => {

@@ -7,6 +7,7 @@ import { audio } from './audio.js';
 import { printLine, rng } from './synth.js';
 import { P } from './store.js';
 import { gfx } from './gfx.js';
+import { info } from './voice.js';
 
 const W = 620, K = 2, INK = '#26221d', PAPER = '#e8e4d8';
 export const pad2 = (n) => String(n).padStart(2, '0');
@@ -88,8 +89,13 @@ export class Report {
   }
   async feed(px, ms = 700) { const a = this.done; await tween(ms, (p) => { this.done = a + px * p; this.place(); }, (x) => x * x * (3 - 2 * x)); }
 
-  // [置いている] などの返答欄
-  async answer(opts) { const box = h('div.answer'); this.el.append(box); const [v] = await ui.buttons(box, opts, 'row'); await wait(260); box.remove(); return v; }
+  // 返答欄に絵が隠れないように、必要なぶんだけ紙を送る(y: 見せたいところの下端, room: そのために空けてある余白)
+  async lift(y, room) {
+    const k = this.el.clientWidth / W, ht = this.el.clientHeight, d = Math.min(room, (ht - 14 - (this.done - y) * k + 12 - (ht - Math.max(26, S.H * 0.04) - 58)) / k); if (d > 0) await this.feed(d, 650);
+  }
+
+  // [置いている] などの返答欄。聞かれたこと(ask)は、答えるまで表示窓に残す
+  async answer(opts, ask) { ui.sub(info(ask).s, 'm', 1e9); const box = h('div.answer'); this.el.append(box); const [v] = await ui.buttons(box, opts, 'row'); ui.subOff(); await wait(260); box.remove(); return v; }
 }
 
 // 実測点を、距離で重みづけして塗りつぶす

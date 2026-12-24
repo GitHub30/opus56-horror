@@ -17,6 +17,8 @@ export function loadAll() {
     () => loadVoice(BASE + 'voice/'),
     () => loadTrack('kagome', BASE + 'voice/kagome.mp3'),
     () => loadTrack('kagome_low', BASE + 'voice/kagome_low.mp3'),
+    // 書体も先に読む。初めて使う瞬間に、字の形が入れ替わらないように(読めなくても、代わりの書体で進む)
+    () => Promise.all(['16px Dot', '20px Kid', '16px Ui', '700 16px Ui', '20px Mincho'].map((f) => document.fonts.load(f, 'あ').catch(() => {}))),
   ];
   progress.all = tasks.length; progress.done = 0; progress.error = null;
   gfx.upload('kid', kid()); gfx.upload('skin', skin());
